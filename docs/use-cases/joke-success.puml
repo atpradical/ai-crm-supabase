@@ -1,0 +1,26 @@
+@startuml
+!include ../c4/style.iuml
+title /joke — успех (US-1, US-2, US-3)
+participant "<&person> Пользователь" as user #FFF8E1
+participant "Telegram" as tg #ECEFF1
+box "Бот" #FAFAFA
+participant "Router\npresentation" as router #E3F2FD
+participant "Joke Use Case\napplication" as uc #E8F5E9
+participant "Joke Presenter\npresentation" as presenter #E3F2FD
+participant "Joke API Client\nadapters" as client #FFF3E0
+end box
+participant "JokeAPI" as api #ECEFF1
+
+user -> tg : 1. /joke [категория]
+tg -> router : 2. webhook через Edge-функцию telegram-webhook
+router -> uc : 3. execute(аргументы)
+uc -> client : 4. getJoke(категория или Any)
+client -> api : 5. GET /joke/<категория>?safe-mode
+api --> client : 6. 200, type: single | twopart
+client --> uc : 7. {type, joke} | {type, setup, delivery}
+uc -> presenter : 8. present(шутка)
+presenter --> uc : 9. "😄 текст" или "😄 завязка\\n\\nразвязка"
+uc --> router : 10. текст
+router -> tg : 11. sendMessage
+tg --> user : 12. шутка
+@enduml

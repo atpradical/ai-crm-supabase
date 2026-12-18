@@ -1,0 +1,39 @@
+@startuml
+!include ../c4/style.iuml
+title /dog — ошибки (US-3, NFR-1)
+participant "<&person> Пользователь" as user #FFF8E1
+participant "Telegram" as tg #ECEFF1
+box "Бот" #FAFAFA
+participant "Router\npresentation" as router #E3F2FD
+participant "Dog Use Case\napplication" as uc #E8F5E9
+participant "Dog Presenter\npresentation" as presenter #E3F2FD
+participant "Dog API Client\nadapters" as client #FFF3E0
+participant "Telegram API Client\nadapters" as tgClient #FFF3E0
+end box
+participant "Dog CEO" as api #ECEFF1
+
+user -> tg : 1. /dog
+tg -> router : 2. webhook через Edge-функцию telegram-webhook
+router -> uc : 3. execute(chat_id)
+uc -> client : 4. getRandomImageUrl()
+alt сервис фото недоступен, не 2xx или неожиданный ответ (AC-5)
+  client -> api : GET /breeds/image/random
+  api --> client : таймаут / 5xx / 404 / нет URL
+  client --> uc : throw Error
+  uc -> presenter : presentServiceError()
+  presenter --> uc : "⚠️ Сервис с фото собак сейчас недоступен, попробуй позже."
+else Telegram не отправил картинку (AC-6)
+  client -> api : GET /breeds/image/random
+  api --> client : URL
+  client --> uc : URL
+  uc -> tgClient : sendPhoto(chat_id, URL)
+  tgClient -> tg : sendPhoto
+  tg --> tgClient : ошибка
+  tgClient --> uc : throw Error
+  uc -> presenter : presentSendPhotoError()
+  presenter --> uc : "⚠️ Не получилось отправить фото, попробуй ещё раз."
+end
+uc --> router : текст ошибки
+router -> tg : sendMessage
+tg --> user : понятное сообщение, бот продолжает работать
+@enduml

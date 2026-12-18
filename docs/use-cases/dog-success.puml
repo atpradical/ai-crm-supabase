@@ -1,0 +1,25 @@
+@startuml
+!include ../c4/style.iuml
+title /dog — успех (US-1, US-2)
+participant "<&person> Пользователь" as user #FFF8E1
+participant "Telegram" as tg #ECEFF1
+box "Бот" #FAFAFA
+participant "Router\npresentation" as router #E3F2FD
+participant "Dog Use Case\napplication" as uc #E8F5E9
+participant "Dog API Client\nadapters" as client #FFF3E0
+participant "Telegram API Client\nadapters" as tgClient #FFF3E0
+end box
+participant "Dog CEO" as api #ECEFF1
+
+user -> tg : 1. /dog [любые слова]
+tg -> router : 2. webhook через Edge-функцию telegram-webhook
+router -> uc : 3. execute(chat_id), слова игнорируются
+uc -> client : 4. getRandomImageUrl()
+client -> api : 5. GET /breeds/image/random
+api --> client : 6. 200, status: success, message: URL
+client --> uc : 7. URL картинки
+uc -> tgClient : 8. sendPhoto(chat_id, URL), без подписи
+tgClient -> tg : 9. sendPhoto
+tg --> user : 10. фото в чате
+uc --> router : 11. null — текст не нужен
+@enduml

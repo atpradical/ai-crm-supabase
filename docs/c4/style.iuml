@@ -1,0 +1,14 @@
+' Shared style. Colors: presentation blue, application green, adapters orange, external grey.
+skinparam defaultFontName Arial
+skinparam defaultFontSize 13
+skinparam shadowing false
+skinparam roundCorner 10
+skinparam nodesep 45
+skinparam ranksep 55
+skinparam ArrowColor #455A64
+skinparam ArrowFontColor #263238
+skinparam ArrowFontSize 12
+skinparam componentStyle rectangle
+skinparam TitleFontSize 16
+skinparam LegendBackgroundColor #FAFAFA
+skinparam LegendBorderColor #BDBDBD

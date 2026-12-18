@@ -1,0 +1,21 @@
+@startuml
+!include style.iuml
+left to right direction
+title C4 L1 — контекст системы
+
+rectangle "<&person> Пользователь" as user #FFF8E1
+rectangle "Telegram" as telegram #ECEFF1
+rectangle "Telegram-бот\nкоманды /start, /weather,\n/convert, /joke, /dog" as bot #BBDEFB
+rectangle "WeatherAPI.com\nтекущая погода" as weather #ECEFF1
+rectangle "Frankfurter\nкурсы валют" as exchange #ECEFF1
+rectangle "JokeAPI\nшутки" as jokes #ECEFF1
+rectangle "Dog CEO\nфото собак" as dogs #ECEFF1
+
+user --> telegram : 1. команда
+telegram --> bot : 2. webhook
+bot --> weather : 3. запрос данных
+bot --> exchange : 3. запрос данных
+bot --> jokes : 3. запрос данных
+bot --> dogs : 3. запрос данных
+telegram <-- bot : 4. ответ (sendMessage, sendPhoto)
+@enduml

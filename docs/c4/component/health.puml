@@ -1,0 +1,20 @@
+@startuml
+!include ../style.iuml
+left to right direction
+title C4 L3 — компоненты: health
+
+rectangle "<&pulse> Разработчик,\nпроверяющий или scripts/dev.ts" as caller #FFF8E1
+
+rectangle "Edge-функция health [Deno, TypeScript]" as backend {
+  rectangle "точка входа" as entryLayer #F3E5F5 {
+    component "Health Function\nfunctions/health/index.ts" as entry #FFFFFF
+  }
+}
+
+caller --> entry : 1. GET /functions/v1/health
+caller <-- entry : 2. 200 {"status":"ok"}
+
+legend bottom
+  Не читает настройки, не использует supabase/src и не обращается к внешним сервисам
+endlegend
+@enduml

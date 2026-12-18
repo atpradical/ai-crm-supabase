@@ -1,0 +1,44 @@
+{
+    "tasks": {
+        "dev:start": {
+            "description": "Start everything: local stack, tunnel, functions with hot reload, webhook of the dev bot",
+            "command": "deno run --allow-run --allow-net=127.0.0.1 --allow-read=. --allow-write=. scripts/dev.ts start"
+        },
+        "dev:stop": {
+            "description": "Stop the tunnel and the local stack",
+            "command": "deno run --allow-run --allow-net=127.0.0.1 --allow-read=. --allow-write=. scripts/dev.ts stop"
+        },
+        "dev:stack": {
+            "description": "Start only the local Supabase stack in Docker (Postgres and the Kong gateway)",
+            "command": "supabase start --exclude gotrue,realtime,storage-api,imgproxy,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor"
+        },
+        "dev:tunnel": {
+            "description": "Open the tunnel in the background and save its address to PUBLIC_URL in .env.local",
+            "command": "deno run --allow-run --allow-net=127.0.0.1 --allow-read=. --allow-write=. scripts/dev.ts tunnel"
+        },
+        "dev:functions": {
+            "description": "Serve Edge Functions with hot reload (needs dev:stack)",
+            "command": "supabase functions serve --env-file .env.local"
+        },
+        "dev:webhook": {
+            "description": "Register the dev bot webhook (needs dev:tunnel and running dev:functions)",
+            "command": "deno run --allow-run --allow-net=127.0.0.1 --allow-read=. --allow-write=. scripts/dev.ts webhook"
+        },
+        "check": {
+            "description": "Check formatting, lint rules and types",
+            "command": "deno fmt --check && deno lint && deno check supabase scripts"
+        },
+        "deploy": {
+            "description": "Deploy all Edge Functions to the linked Supabase project",
+            "command": "supabase functions deploy --use-api"
+        }
+    },
+    "fmt": {
+        "include": ["supabase/functions", "supabase/src", "scripts", "deno.json"],
+        "indentWidth": 4,
+        "lineWidth": 140
+    },
+    "lint": {
+        "include": ["supabase/functions", "supabase/src", "scripts"]
+    }
+}

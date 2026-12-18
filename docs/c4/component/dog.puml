@@ -1,0 +1,48 @@
+@startuml
+!include ../style.iuml
+left to right direction
+title C4 L3 — компоненты: /dog
+
+rectangle "<&person> Пользователь" as user #FFF8E1
+rectangle "Telegram\nвходящее\nобновление" as tgIn #ECEFF1
+
+rectangle "Edge-функция telegram-webhook [Deno, TypeScript]" as backend {
+  rectangle "точка входа\nразбор HTTP, проверка секрета" as entryLayer #F3E5F5 {
+    component "Telegram Webhook Function\nfunctions/telegram-webhook/index.ts" as entry #FFFFFF
+  }
+  rectangle "presentation\nразбор команды,\nтексты ответов" as presentation #E3F2FD {
+    component "Telegram Message Router\ntelegram-message.router.ts" as router #FFFFFF
+    component "Dog Presenter\ndog.presenter.ts" as presenter #FFFFFF
+  }
+  rectangle "application\nсценарий команды" as application #E8F5E9 {
+    component "Dog Use Case\ndog.use-case.ts" as useCase #FFFFFF
+  }
+  rectangle "adapters\nвызовы внешних API" as adapters #FFF3E0 {
+    component "Dog API Client\ndog-api.client.ts" as apiClient #FFFFFF
+    component "Telegram API Client\ntelegram-api.client.ts" as tgClient #FFFFFF
+  }
+}
+
+rectangle "Dog CEO" as external #ECEFF1
+rectangle "Telegram Bot API\nфото или ошибка" as tgOut #ECEFF1
+rectangle "<&person> Пользователь" as userOut #FFF8E1
+
+user --> tgIn : 0. пишет /dog
+tgIn --> entry : 1. POST /functions/v1/telegram-webhook
+entry --> router : 2. handle(update)
+router --> useCase : 3. execute(chat_id)
+useCase --> apiClient : 4. getRandomImageUrl()
+apiClient --> external : 5. GET /breeds/image/random
+useCase --> tgClient : 6. sendPhoto(chat_id, URL)
+presenter <.. useCase : 7. только при ошибке:\npresent*Error() → текст
+router --> tgClient : 8. только при ошибке: sendMessage(текст)
+tgClient --> tgOut : 9. HTTPS
+tgOut --> userOut : 10. видит фото или сообщение
+
+legend bottom
+  Столбцы слева направо: точка входа → presentation → application → adapters
+  Use case сам отправляет фото (application → adapters) и возвращает null; текст — только при ошибке
+  Пунктир — исключение: use case вызывает свой presenter
+  Telegram и пользователь показаны дважды: вход слева, ответ справа
+endlegend
+@enduml

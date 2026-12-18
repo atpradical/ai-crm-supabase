@@ -1,0 +1,61 @@
+@startuml
+!include ../style.iuml
+left to right direction
+title Deployment — локальный запуск (deno task dev:start)
+
+rectangle "<&person> Разработчик" as user #FFF8E1
+node "Устройство пользователя" as device {
+  artifact "Telegram client" as client
+}
+cloud "Telegram" as tgCloud {
+  node "Telegram Bot API\nотдельный dev-бот" as telegram
+}
+cloud "Cloudflare" as cf {
+  node "Quick Tunnel\nhttps://*.trycloudflare.com" as tunnel
+}
+node "Машина разработчика" as dev {
+  artifact "scripts/dev.ts" as script
+  node "cloudflared" as cloudflared
+  node "Docker" as docker {
+    node "Kong\n:54321" as kong
+    node "Edge Runtime\nsupabase functions serve, hot reload" as runtime {
+      artifact "telegram-webhook" as webhook
+      artifact "set-webhook" as setWebhook
+      artifact "health" as health
+    }
+    database "Postgres\nобязателен для стека,\nбот не использует" as db
+  }
+  artifact ".env.local" as env
+}
+cloud "Внешние API" as apis {
+  node "WeatherAPI.com" as weather
+  node "Frankfurter" as exchange
+  node "JokeAPI" as jokes
+  node "Dog CEO" as dogs
+}
+
+script ..> cloudflared : A1. запускает туннель
+script ..> env : A2. записывает PUBLIC_URL
+script --> kong : A3. ждёт health, вызывает set-webhook,\nесли адрес туннеля изменился
+
+user --> client : 0. пишет команду dev-боту
+client --> telegram : 1. сообщение
+telegram --> tunnel : 2. webhook, HTTPS
+tunnel --> cloudflared : 3. туннель
+cloudflared --> kong : 4. HTTP 127.0.0.1:54321
+kong --> webhook : 5. /functions/v1/telegram-webhook
+kong --> setWebhook
+kong --> health
+webhook --> weather : 6. HTTPS
+webhook --> exchange : 6. HTTPS
+webhook --> jokes : 6. HTTPS
+webhook --> dogs : 6. HTTPS
+telegram <-- webhook : 7. ответ, HTTPS
+telegram <-- setWebhook : A4. регистрация webhook, HTTPS
+env ..> runtime : переменные окружения
+kong -[hidden]-> db
+
+legend bottom
+  Остальные сервисы стека Supabase выключены в задаче dev:stack
+endlegend
+@enduml

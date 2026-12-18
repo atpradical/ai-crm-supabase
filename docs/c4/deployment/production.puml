@@ -1,0 +1,51 @@
+@startuml
+!include ../style.iuml
+left to right direction
+title Deployment — production (Supabase)
+
+rectangle "<&person> Пользователь" as user #FFF8E1
+node "Устройство пользователя" as device {
+  artifact "Telegram client" as client
+}
+cloud "Telegram" as tgCloud {
+  node "Telegram Bot API\nосновной бот" as telegram
+}
+node "Машина разработчика" as dev {
+  artifact "Supabase CLI\ndeno task deploy" as cli
+}
+cloud "Supabase" as supabase {
+  node "API gateway\nhttps://<PROJECT_ID>.supabase.co" as gateway
+  node "Edge Runtime [Deno]" as runtime {
+    artifact "telegram-webhook" as webhook
+    artifact "set-webhook" as setWebhook
+    artifact "health" as health
+  }
+  artifact "Edge Functions Secrets\nTELEGRAM_TOKEN, WEBHOOK_SECRET,\nWEATHER_API_KEY, PUBLIC_URL" as env
+}
+cloud "Внешние API" as apis {
+  node "WeatherAPI.com" as weather
+  node "Frankfurter" as exchange
+  node "JokeAPI" as jokes
+  node "Dog CEO" as dogs
+}
+
+user --> client : 0. пишет команду
+client --> telegram : 1. сообщение
+telegram --> gateway : 2. webhook, HTTPS
+gateway --> webhook : 3. /functions/v1/telegram-webhook
+gateway --> setWebhook : /functions/v1/set-webhook
+gateway --> health : /functions/v1/health
+webhook --> weather : 4. HTTPS
+webhook --> exchange : 4. HTTPS
+webhook --> jokes : 4. HTTPS
+webhook --> dogs : 4. HTTPS
+telegram <-- webhook : 5. ответ, HTTPS
+telegram <-- setWebhook : регистрация webhook, HTTPS
+cli ..> runtime : деплой вручную
+env ..> webhook : переменные окружения
+env ..> setWebhook : переменные окружения
+
+legend bottom
+  verify_jwt = false для всех функций, задан в supabase/config.toml
+endlegend
+@enduml

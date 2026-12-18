@@ -1,0 +1,38 @@
+@startuml
+!include ../c4/style.iuml
+title /joke — ошибки (US-4, NFR-1)
+participant "<&person> Пользователь" as user #FFF8E1
+participant "Telegram" as tg #ECEFF1
+box "Бот" #FAFAFA
+participant "Router\npresentation" as router #E3F2FD
+participant "Joke Use Case\napplication" as uc #E8F5E9
+participant "Joke Presenter\npresentation" as presenter #E3F2FD
+participant "Joke API Client\nadapters" as client #FFF3E0
+end box
+participant "JokeAPI" as api #ECEFF1
+
+user -> tg : 1. /joke ...
+tg -> router : 2. webhook через Edge-функцию telegram-webhook
+router -> uc : 3. execute(аргументы)
+alt больше одного слова или слово длиннее 50 символов (AC-7)
+  uc -> presenter : presentNotUnderstood()
+  presenter --> uc : "🤔 Не понял запрос." + формат
+else категория не найдена или нет безопасных шуток (AC-6)
+  uc -> client : getJoke(категория)
+  client -> api : GET /joke/<категория>?safe-mode
+  api --> client : 400, error: true, code 106
+  client --> uc : null
+  uc -> presenter : presentCategoryNotFound(категория)
+  presenter --> uc : "❌ Не нашёл шуток в категории «…»." + формат
+else сервис недоступен, не 2xx или неожиданный ответ (AC-8)
+  uc -> client : getJoke(категория)
+  client -> api : GET ...
+  api --> client : таймаут / 5xx / 404 / мусор
+  client --> uc : throw Error
+  uc -> presenter : presentServiceError()
+  presenter --> uc : "⚠️ Сервис шуток сейчас недоступен, попробуй позже."
+end
+uc --> router : текст
+router -> tg : sendMessage
+tg --> user : понятное сообщение, бот продолжает работать
+@enduml

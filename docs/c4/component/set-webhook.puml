@@ -1,0 +1,31 @@
+@startuml
+!include ../style.iuml
+left to right direction
+title C4 L3 — компоненты: регистрация webhook
+
+rectangle "<&cog> Разработчик (production)\nили scripts/dev.ts (локально)" as caller #FFF8E1
+rectangle "<&key> Переменные окружения\nсекреты Supabase или .env.local" as env #ECEFF1
+
+rectangle "Edge-функция set-webhook [Deno, TypeScript]" as backend {
+  rectangle "точка входа" as entryLayer #F3E5F5 {
+    component "Set Webhook Function\nfunctions/set-webhook/index.ts" as entry #FFFFFF
+    component "Config\nconfig.ts" as config #FFFFFF
+  }
+  rectangle "adapters\nвызовы внешних API" as adapters #FFF3E0 {
+    component "Telegram API Client\ntelegram-api.client.ts" as tgClient #FFFFFF
+  }
+}
+
+rectangle "Telegram Bot API" as telegram #ECEFF1
+
+env --> config : 0. Deno.env (нет обязательной → ошибка)
+caller --> entry : 1. GET или POST /functions/v1/set-webhook
+config -[norank]-> entry : 2. PUBLIC_URL
+entry --> tgClient : 3. setWebhook(PUBLIC_URL/functions/v1/telegram-webhook)
+tgClient --> telegram : 4. HTTPS, адрес и WEBHOOK_SECRET
+
+legend bottom
+  Адрес берётся только из настроек, поэтому повторный или чужой вызов безопасен
+  Ответы: 200 {"status":"ok"}, 502 — Telegram не принял адрес
+endlegend
+@enduml

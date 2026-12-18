@@ -1,0 +1,10 @@
+.idea/
+node_modules/
+
+# Secrets: only .env.example is committed
+.env
+.env.*
+!.env.example
+
+# State of the local tunnel and webhook
+.dev/
